@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Catálogo — Biblioteca Comunitária CIN/UFSC{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Catálogo do Acervo</h1>
+    <p class="page-subtitle">
+        Consulte os livros disponíveis no acervo físico compartilhado do CIN e solicite empréstimos.
+    </p>
+</section>
+
+<form method="get" class="card search-bar">
+    <input
+        type="search"
+        name="q"
+        value="{{ query }}"
+        placeholder="Buscar por título, autor, ISBN ou assunto..."
+        class="input search-input"
+        aria-label="Buscar no catálogo"
+    >
+
+    <select name="assunto" class="select" aria-label="Filtrar por assunto">
+        <option value="">Todos os assuntos</option>
+        {% for assunto in assuntos %}
+            <option value="{{ assunto.slug }}" {% if assunto.slug == assunto_selecionado %}selected{% endif %}>
+                {{ assunto.nome }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label class="checkbox-label">
+        <input type="checkbox" name="disponiveis" value="1" {% if apenas_disponiveis %}checked{% endif %}>
+        Apenas disponíveis
+    </label>
+
+    <button type="submit" class="btn btn-primary">Buscar</button>
+    {% if query or assunto_selecionado or apenas_disponiveis %}
+        <a href="{% url 'acervo:catalogo' %}" class="btn btn-ghost">Limpar</a>
+    {% endif %}
+</form>
+
+{% if obras %}
+    <div class="grid-cards">
+        {% for obra in obras %}
+            <article class="card">
+                <h2 style="margin: 0 0 0.25rem; font-size: 1.15rem;">
+                    <a href="{% url 'acervo:obra_detalhe' obra.pk %}">{{ obra.titulo }}</a>
+                </h2>
+                <p class="muted" style="margin: 0 0 0.5rem; font-size: 0.92rem;">
+                    {{ obra.autor }}{% if obra.ano_publicacao %} · {{ obra.ano_publicacao }}{% endif %}
+                </p>
+
+                {% if obra.assuntos.all %}
+                    <div class="tags">
+                        {% for assunto in obra.assuntos.all %}
+                            <span class="tag">{{ assunto.nome }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center;">
+                    {% if obra.qtd_disponiveis > 0 %}
+                        <span class="badge badge-success">
+                            {{ obra.qtd_disponiveis }} de {{ obra.qtd_total }} disponível(is)
+                        </span>
+                    {% elif obra.qtd_total > 0 %}
+                        <span class="badge badge-warn">Indisponível no momento</span>
+                    {% else %}
+                        <span class="badge badge-info">Sem exemplares</span>
+                    {% endif %}
+                    <a href="{% url 'acervo:obra_detalhe' obra.pk %}" class="btn btn-ghost btn-sm">Ver detalhes</a>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card">
+        <p class="muted" style="margin: 0;">
+            Nenhuma obra encontrada para os critérios selecionados.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}

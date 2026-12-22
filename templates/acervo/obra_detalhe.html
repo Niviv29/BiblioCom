@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ obra.titulo }} — Biblioteca Comunitária{% endblock %}
+
+{% block content %}
+<p style="margin-top: 0;">
+    <a href="{% url 'acervo:catalogo' %}">← Voltar ao catálogo</a>
+</p>
+
+<article class="card" style="margin-bottom: 1.5rem;">
+    <div class="page-header" style="margin-bottom: 0.8rem;">
+        <h1>{{ obra.titulo }}</h1>
+        {% if obra.subtitulo %}
+            <p class="page-subtitle">{{ obra.subtitulo }}</p>
+        {% endif %}
+    </div>
+
+    <p><strong>Autor(es):</strong> {{ obra.autor }}</p>
+    <p class="muted">
+        {% if obra.editora %}<strong>Editora:</strong> {{ obra.editora }} · {% endif %}
+        {% if obra.ano_publicacao %}<strong>Ano:</strong> {{ obra.ano_publicacao }} · {% endif %}
+        {% if obra.edicao %}<strong>Edição:</strong> {{ obra.edicao }} · {% endif %}
+        {% if obra.isbn %}<strong>ISBN:</strong> {{ obra.isbn }} · {% endif %}
+        <strong>Idioma:</strong> {{ obra.idioma }}
+    </p>
+
+    {% if obra.assuntos.all %}
+        <div class="tags">
+            {% for assunto in obra.assuntos.all %}
+                <a href="{% url 'acervo:catalogo' %}?assunto={{ assunto.slug }}" class="tag">{{ assunto.nome }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if obra.sinopse %}
+        <p style="margin-top: 1rem;">{{ obra.sinopse|linebreaksbr }}</p>
+    {% endif %}
+</article>
+
+<section class="card">
+    <h2 style="margin-top: 0;">Exemplares físicos ({{ exemplares|length }})</h2>
+
+    {% if possui_pedido_ativo %}
+        <div class="alert alert-info" style="margin-bottom: 1rem;">
+            Você já possui uma solicitação ou empréstimo ativo para esta obra.
+            <a href="{% url 'acervo:meus_emprestimos' %}">Acompanhar em Meus Empréstimos</a>.
+        </div>
+    {% endif %}
+
+    {% if exemplares %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Localização</th>
+                        <th>Conservação</th>
+                        <th>Contribuição</th>
+                        <th>Situação</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exemplar in exemplares %}
+                        <tr>
+                            <td><strong>{{ exemplar.codigo_tombamento }}</strong></td>
+                            <td>{{ exemplar.localizacao|default:"—" }}</td>
+                            <td>{{ exemplar.get_estado_conservacao_display }}</td>
+                            <td>
+                                {% if exemplar.doador %}
+                                    {{ exemplar.doador.nome_exibicao }}
+                                {% elif exemplar.doador_nome_avulso %}
+                                    {{ exemplar.doador_nome_avulso }}
+                                {% else %}
+                                    Acervo comunitário
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if exemplar.status == 'DISPONIVEL' %}
+                                    <span class="badge badge-success">{{ exemplar.get_status_display }}</span>
+                                {% elif exemplar.status == 'RESERVADO' %}
+                                    <span class="badge badge-info">{{ exemplar.get_status_display }}</span>
+                                {% elif exemplar.status == 'EMPRESTADO' %}
+                                    <span class="badge badge-warn">{{ exemplar.get_status_display }}</span>
+                                {% else %}
+                                    <span class="badge badge-danger">{{ exemplar.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if exemplar.esta_disponivel %}
+                                    {% if user.is_authenticated %}
+                                        {% if not possui_pedido_ativo %}
+                                            <form
+                                                method="post"
+                                                action="{% url 'acervo:solicitar_emprestimo' exemplar.pk %}"
+                                                class="inline-form"
+                                            >
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-primary btn-sm">
+                                                    Solicitar empréstimo
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="muted">Pedido ativo</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <a href="{% url 'usuarios:login' %}?next={{ request.path }}" class="btn btn-ghost btn-sm">
+                                            Entrar para solicitar
+                                        </a>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted" style="margin: 0;">Nenhum exemplar cadastrado para esta obra.</p>
+    {% endif %}
+</section>
+{% endblock %}

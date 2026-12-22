@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Criar conta — Biblioteca Comunitária{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <div class="page-header">
+        <h1>Criar conta</h1>
+        <p class="page-subtitle">Cadastro para estudantes da comunidade CIN / UFSC.</p>
+    </div>
+
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}
+                    <small class="helptext">{{ field.help_text }}</small>
+                {% endif %}
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Criar conta</button>
+    </form>
+
+    <p class="muted" style="margin-top: 1rem;">
+        Já possui cadastro? <a href="{% url 'usuarios:login' %}">Entrar</a>.
+    </p>
+</div>
+{% endblock %}

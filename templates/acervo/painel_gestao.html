@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Painel de Gestão — Biblioteca Comunitária{% endblock %}
+
+{% block content %}
+<section class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
+    <div>
+        <h1>Painel de Gestão</h1>
+        <p class="page-subtitle">Aprovação de solicitações, registro de retiradas e devoluções.</p>
+    </div>
+        <div class="actions-row">
+        <a href="{% url 'acervo:cadastrar_obra' %}" class="btn btn-primary btn-sm">+ Nova Obra</a>
+        <a href="{% url 'admin:index' %}" class="btn btn-ghost btn-sm">Admin Django</a>
+    </div>
+</section>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-value">{{ resumo.solicitados }}</span>
+        <span class="stat-label">Aguardando aprovação</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ resumo.aprovados }}</span>
+        <span class="stat-label">Aguardando retirada</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ resumo.em_andamento }}</span>
+        <span class="stat-label">Em andamento</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ resumo.exemplares_disponiveis }}</span>
+        <span class="stat-label">Exemplares disponíveis</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ resumo.total_obras }}</span>
+        <span class="stat-label">Obras no catálogo</span>
+    </div>
+</div>
+
+<form method="get" class="card search-bar">
+    <label for="status" style="font-weight: 600;">Filtrar movimentações:</label>
+    <select id="status" name="status" class="select">
+        <option value="">Todas as situações</option>
+        {% for valor, rotulo in status_choices %}
+            <option value="{{ valor }}" {% if valor == status_filtro %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+    {% if status_filtro %}
+        <a href="{% url 'acervo:painel_gestao' %}" class="btn btn-ghost btn-sm">Limpar</a>
+    {% endif %}
+</form>
+
+<div class="card">
+    {% if emprestimos %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Exemplar / Obra</th>
+                        <th>Solicitante</th>
+                        <th>Situação</th>
+                        <th>Datas</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in emprestimos %}
+                        <tr>
+                            <td>
+                                <strong>{{ emp.exemplar.codigo_tombamento }}</strong>
+                                <div>{{ emp.exemplar.obra.titulo }}</div>
+                            </td>
+                            <td>
+                                <div>{{ emp.usuario.nome_exibicao }}</div>
+                                <div class="muted">{{ emp.usuario.email }}</div>
+                                {% if emp.usuario.matricula %}
+                                    <div class="muted">Matrícula: {{ emp.usuario.matricula }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if emp.esta_atrasado %}badge-danger{% elif emp.status == 'SOLICITADO' %}badge-warn{% elif emp.status == 'APROVADO' %}badge-info{% elif emp.status == 'EM_ANDAMENTO' or emp.status == 'DEVOLVIDO' %}badge-success{% else %}badge-danger{% endif %}">
+                                    {{ emp.get_status_display }}{% if emp.esta_atrasado %} (Atrasado){% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <div>Solicitado: {{ emp.solicitado_em|date:"d/m/Y H:i" }}</div>
+                                {% if emp.data_prevista_devolucao %}
+                                    <div class="muted">Previsto: {{ emp.data_prevista_devolucao|date:"d/m/Y" }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="actions-row">
+                                    {% if emp.status == 'SOLICITADO' %}
+                                        <form method="post" action="{% url 'acervo:aprovar_emprestimo' emp.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-primary btn-sm">Aprovar</button>
+                                        </form>
+                                        <form method="post" action="{% url 'acervo:recusar_emprestimo' emp.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                data-confirm="Recusar esta solicitação?"
+                                            >
+                                                Recusar
+                                            </button>
+                                        </form>
+                                    {% elif emp.status == 'APROVADO' %}
+                                        <form method="post" action="{% url 'acervo:registrar_retirada' emp.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-primary btn-sm">Confirmar retirada</button>
+                                        </form>
+                                    {% elif emp.status == 'EM_ANDAMENTO' %}
+                                        <form method="post" action="{% url 'acervo:registrar_devolucao' emp.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-primary btn-sm">Confirmar devolução</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted" style="margin: 0;">Nenhuma movimentação encontrada.</p>
+    {% endif %}
+</div>
+{% endblock %}
