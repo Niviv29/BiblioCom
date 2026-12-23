@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Contribuir com um Livro — BiblioCom{% endblock %}
+
+{% block content %}
+<div class="container">
+    <p style="margin: 0 0 1.4rem;">
+        <a href="{% url 'acervo:minhas_contribuicoes' %}" class="editorial-more-link">← Ver minhas contribuições</a>
+    </p>
+
+    <div class="editorial-sheet" style="max-width: 760px;">
+        <div class="page-header" style="margin-bottom: 1.5rem;">
+            <span class="mono-tag">CONTRIBUIÇÃO COMUNITÁRIA</span>
+            <h1>Disponibilizar <em>um livro</em></h1>
+            <p class="page-subtitle">
+                Envie os dados do livro que você gostaria de doar (ou ceder por 1 a 2 semestres) ao acervo físico do CIN.
+                Após a aprovação da gestão, basta levar o exemplar presencialmente para ele entrar no catálogo.
+            </p>
+        </div>
+
+        <form method="post" class="form-grid">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="helptext">{{ field.help_text }}</small>
+                    {% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+
+            <div class="actions-row" style="padding-top: 0.75rem; border-top: 1px solid var(--rule);">
+                <button type="submit" class="btn btn-primary">Enviar proposta</button>
+                <a href="{% url 'acervo:catalogo' %}" class="btn btn-ghost">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

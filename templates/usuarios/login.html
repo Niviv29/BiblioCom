@@ -1,31 +1,42 @@
 {% extends "base.html" %}
 
-{% block title %}Entrar — Biblioteca Comunitária{% endblock %}
+{% block title %}Entrar — BiblioCom{% endblock %}
 
 {% block content %}
-<div class="card auth-card">
-    <div class="page-header">
-        <h1>Entrar</h1>
-        <p class="page-subtitle">Acesse sua conta para solicitar empréstimos.</p>
-    </div>
-
-    <form method="post" class="form-grid">
-        {% csrf_token %}
-        {% for field in form %}
-            <div class="form-field">
-                {{ field.label_tag }}
-                {{ field }}
-                {{ field.errors }}
+<div class="container">
+    <div class="auth-split">
+        <div class="auth-aside">
+            <div>
+                <span class="mono-tag" style="color: rgba(247,241,231,0.7);">ACESSO DO LEITOR</span>
+                <h1>Bem-vindo de volta ao <em>acervo</em>.</h1>
+                <p>Entre com sua conta para solicitar exemplares físicos, acompanhar aprovações e renovar seus prazos.</p>
             </div>
-        {% endfor %}
-        {% if form.non_field_errors %}
-            <div class="alert alert-error">{{ form.non_field_errors }}</div>
-        {% endif %}
-        <button type="submit" class="btn btn-primary">Entrar</button>
-    </form>
+            <div class="mono-tag" style="color: rgba(247,241,231,0.55);">CIN · UFSC · FLORIANÓPOLIS</div>
+        </div>
 
-    <p class="muted" style="margin-top: 1rem;">
-        Ainda não tem conta? <a href="{% url 'usuarios:cadastro' %}">Cadastre-se aqui</a>.
-    </p>
+        <div class="auth-main">
+            <form method="post" class="form-grid">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="form-field">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div>
+                    <button type="submit" class="btn btn-primary">Acessar conta</button>
+                </div>
+            </form>
+
+            <p class="muted" style="margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.9rem;">
+                Ainda não possui cadastro?
+                <a href="{% url 'usuarios:cadastro' %}" class="text-action-link">Criar conta de leitor</a>.
+            </p>
+        </div>
+    </div>
 </div>
 {% endblock %}

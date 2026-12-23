@@ -1,84 +1,250 @@
 {% extends "base.html" %}
 
-{% block title %}Catálogo — Biblioteca Comunitária CIN/UFSC{% endblock %}
+{% block title %}Catálogo — BiblioCom CIN/UFSC{% endblock %}
 
-{% block content %}
-<section class="page-header">
-    <h1>Catálogo do Acervo</h1>
-    <p class="page-subtitle">
-        Consulte os livros disponíveis no acervo físico compartilhado do CIN e solicite empréstimos.
-    </p>
+{% block hero %}
+{% if not query and not assunto_selecionado and not apenas_disponiveis %}
+<!-- Hero com rolagem: a seção é alta e o conteúdo fica "grudado" enquanto os 3 capítulos trocam suavemente -->
+<section class="scrolly-hero" id="scrollyHero">
+    <div class="scrolly-sticky">
+        <div class="scrolly-bg-layer" data-bg="0" aria-hidden="true"></div>
+        <div class="scrolly-bg-layer" data-bg="1" aria-hidden="true"></div>
+        <div class="scrolly-bg-layer" data-bg="2" aria-hidden="true"></div>
+
+        <div class="container hero-split">
+            <div class="hero-left">
+                <div class="hero-text-stack">
+                    <article class="hero-slide" data-slide="0">
+                        <div class="hero-kicker">Capítulo 01 · Acervo físico do CIN</div>
+                        <h1 class="hero-slide-title">
+                            Livros compartilhados pela comunidade para ir além da <em>sala de aula</em>.
+                        </h1>
+                        <p class="hero-slide-meta">
+                            Consulte exemplares físicos doados por estudantes do CIN/UFSC, solicite o empréstimo online e retire presencialmente no acervo.
+                        </p>
+                    </article>
+
+                    <article class="hero-slide" data-slide="1" aria-hidden="true">
+                        <div class="hero-kicker">Capítulo 02 · CI · Arquivologia · Biblio · Dados</div>
+                        <h2 class="hero-slide-title">
+                            Leituras técnicas e fundamentais, de <em>estudante para estudante</em>.
+                        </h2>
+                        <p class="hero-slide-meta">
+                            Cada exemplar guarda o registro de quem contribuiu e circula gratuitamente por 14 dias, com renovação online.
+                        </p>
+                    </article>
+
+                    <article class="hero-slide" data-slide="2" aria-hidden="true">
+                        <div class="hero-kicker">Capítulo 03 · Circulação transparente</div>
+                        <h2 class="hero-slide-title">
+                            Disponibilidade, prazos e reservas em <em>tempo real</em>.
+                        </h2>
+                        <p class="hero-slide-meta">
+                            Cada cópia física tem um código de tombamento próprio, então você sabe exatamente qual exemplar está na estante.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="hero-bottom-bar">
+                    <div class="telemetry-mini">
+                        <svg class="telemetry-svg" viewBox="0 0 180 86" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M1 10C1 5 5 1 10 1H148L179 26V76C179 81 175 85 170 85H10C5 85 1 81 1 76V10Z" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                        </svg>
+                        <span class="telemetry-label">Circulação CIN</span>
+                        <strong class="telemetry-val">14 dias · gratuito</strong>
+                        <span class="telemetry-sub">Até 2 obras ativas</span>
+                    </div>
+
+                    <div class="hero-progress" aria-label="Capítulos da apresentação">
+                        <button type="button" class="hp-num is-active" data-goto="0">01</button>
+                        <span class="hp-rail" aria-hidden="true"><span class="hp-fill"></span></span>
+                        <button type="button" class="hp-num" data-goto="1">02</button>
+                        <span class="hp-rail" aria-hidden="true"><span class="hp-fill"></span></span>
+                        <button type="button" class="hp-num" data-goto="2">03</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-right">
+                <div class="hero-arch">
+                    <div class="arch-line-art" aria-hidden="true">
+                        <svg width="50" height="50" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+                            <path d="M8 10H20C22.2 10 24 11.8 24 14V38C24 36.3 22.7 35 21 35H8V10Z"/>
+                            <path d="M40 10H28C25.8 10 24 11.8 24 14V38C24 36.3 25.3 35 27 35H40V10Z"/>
+                            <path d="M13 17H19M13 22H19M29 17H35M29 22H35"/>
+                        </svg>
+                    </div>
+
+                    <div class="arch-stack">
+                        <div class="arch-slide" data-arch="0">
+                            <div class="arch-stat-number">{{ obras|length }}</div>
+                            <div class="arch-stat-caption">Obra{{ obras|length|pluralize:"s" }} no catálogo</div>
+                        </div>
+                        <div class="arch-slide" data-arch="1">
+                            <div class="arch-stat-number">14</div>
+                            <div class="arch-stat-caption">Dias de leitura por empréstimo</div>
+                        </div>
+                        <div class="arch-slide" data-arch="2">
+                            <div class="arch-stat-number">1:1</div>
+                            <div class="arch-stat-caption">Código único por exemplar</div>
+                        </div>
+                    </div>
+
+                    <div class="arch-bottom-rule">Florianópolis · Campus Trindade</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="scroll-hint" aria-hidden="true">
+            <span>Role para explorar</span>
+            <span class="scroll-hint-arrow">↓</span>
+        </div>
+    </div>
 </section>
 
-<form method="get" class="card search-bar">
-    <input
-        type="search"
-        name="q"
-        value="{{ query }}"
-        placeholder="Buscar por título, autor, ISBN ou assunto..."
-        class="input search-input"
-        aria-label="Buscar no catálogo"
-    >
-
-    <select name="assunto" class="select" aria-label="Filtrar por assunto">
-        <option value="">Todos os assuntos</option>
-        {% for assunto in assuntos %}
-            <option value="{{ assunto.slug }}" {% if assunto.slug == assunto_selecionado %}selected{% endif %}>
-                {{ assunto.nome }}
-            </option>
-        {% endfor %}
-    </select>
-
-    <label class="checkbox-label">
-        <input type="checkbox" name="disponiveis" value="1" {% if apenas_disponiveis %}checked{% endif %}>
-        Apenas disponíveis
-    </label>
-
-    <button type="submit" class="btn btn-primary">Buscar</button>
-    {% if query or assunto_selecionado or apenas_disponiveis %}
-        <a href="{% url 'acervo:catalogo' %}" class="btn btn-ghost">Limpar</a>
-    {% endif %}
-</form>
-
-{% if obras %}
-    <div class="grid-cards">
-        {% for obra in obras %}
-            <article class="card">
-                <h2 style="margin: 0 0 0.25rem; font-size: 1.15rem;">
-                    <a href="{% url 'acervo:obra_detalhe' obra.pk %}">{{ obra.titulo }}</a>
-                </h2>
-                <p class="muted" style="margin: 0 0 0.5rem; font-size: 0.92rem;">
-                    {{ obra.autor }}{% if obra.ano_publicacao %} · {{ obra.ano_publicacao }}{% endif %}
-                </p>
-
-                {% if obra.assuntos.all %}
-                    <div class="tags">
-                        {% for assunto in obra.assuntos.all %}
-                            <span class="tag">{{ assunto.nome }}</span>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
-                <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center;">
-                    {% if obra.qtd_disponiveis > 0 %}
-                        <span class="badge badge-success">
-                            {{ obra.qtd_disponiveis }} de {{ obra.qtd_total }} disponível(is)
-                        </span>
-                    {% elif obra.qtd_total > 0 %}
-                        <span class="badge badge-warn">Indisponível no momento</span>
-                    {% else %}
-                        <span class="badge badge-info">Sem exemplares</span>
-                    {% endif %}
-                    <a href="{% url 'acervo:obra_detalhe' obra.pk %}" class="btn btn-ghost btn-sm">Ver detalhes</a>
-                </div>
-            </article>
-        {% endfor %}
+<section class="hairline-band" id="como-funciona">
+    <div class="container">
+        <div class="band-header">
+            <h2 class="band-title">Como funciona a circulação</h2>
+            <span class="mono-tag">Fluxo em 3 etapas</span>
+        </div>
+        <div class="three-col-hairline">
+            <div class="hairline-col">
+                <span class="hairline-col-num">01 / Consulta</span>
+                <h3>Localize a obra e o exemplar</h3>
+                <p>Pesquise por título, autor, ISBN ou assunto e confira quantas cópias físicas estão disponíveis na estante.</p>
+            </div>
+            <div class="hairline-col">
+                <span class="hairline-col-num">02 / Reserva</span>
+                <h3>Solicite pelo sistema</h3>
+                <p>Envie o pedido online. A equipe gestora aprova a solicitação e separa o exemplar físico para você.</p>
+            </div>
+            <div class="hairline-col">
+                <span class="hairline-col-num">03 / Leitura</span>
+                <h3>Retire no CIN e renove online</h3>
+                <p>Busque o livro presencialmente e fique com ele por 14 dias. Sem atraso, renove direto em Meus Empréstimos.</p>
+            </div>
+        </div>
     </div>
-{% else %}
-    <div class="card">
-        <p class="muted" style="margin: 0;">
-            Nenhuma obra encontrada para os critérios selecionados.
-        </p>
-    </div>
+</section>
 {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container" id="busca-acervo">
+    <div class="impact-section-head">
+        <div>
+            <span class="impact-sans" data-wipe>ESTANTE</span>
+            <h2 class="impact-serif" data-wipe>do acervo</h2>
+        </div>
+        <span class="mono-tag">{{ obras|length }} registro{{ obras|length|pluralize:"s" }} encontrado{{ obras|length|pluralize:"s" }}</span>
+    </div>
+
+    <form method="get" class="catalog-toolbar">
+        <div class="toolbar-cell">
+            <input
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="Pesquisar por título, autor, ISBN ou descritor..."
+                class="search-input-clean"
+                aria-label="Buscar no catálogo"
+            >
+        </div>
+
+        <div class="toolbar-cell">
+            <select name="assunto" class="select-clean" aria-label="Filtrar por assunto">
+                <option value="">Todos os assuntos</option>
+                {% for assunto in assuntos %}
+                    <option value="{{ assunto.slug }}" {% if assunto.slug == assunto_selecionado %}selected{% endif %}>
+                        {{ assunto.nome }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="toolbar-cell">
+            <label class="toggle-clean">
+                <input type="checkbox" name="disponiveis" value="1" {% if apenas_disponiveis %}checked{% endif %}>
+                <span>Disponíveis agora</span>
+            </label>
+        </div>
+
+        <div class="toolbar-actions">
+            <button type="submit" class="toolbar-submit">
+                <span class="btn-roll-clip"><span class="btn-roll-label">Buscar</span></span>
+            </button>
+            {% if query or assunto_selecionado or apenas_disponiveis %}
+                <a href="{% url 'acervo:catalogo' %}" class="toolbar-clear">Limpar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if obras %}
+        <div class="notched-book-grid">
+            {% for obra in obras %}
+                <article class="notched-book-card">
+                    <svg class="notched-frame-svg" viewBox="0 0 400 370" preserveAspectRatio="none" aria-hidden="true">
+                        <path
+                            class="notched-path"
+                            d="M 14 1 H 386 Q 399 1 399 14 V 302 Q 399 315 386 315 H 242 Q 232 315 225 322 L 196 358 Q 190 369 178 369 H 14 Q 1 369 1 356 V 14 Q 1 1 14 1 Z"
+                            vector-effect="non-scaling-stroke"
+                        />
+                    </svg>
+
+                    <div class="notched-card-inner">
+                        <div>
+                            <a href="{% url 'acervo:obra_detalhe' obra.pk %}" class="book-cover-plate" aria-hidden="true" tabindex="-1">
+                                <div class="plate-top">
+                                    <span class="mono-tag">{{ obra.idioma }}</span>
+                                    {% if obra.qtd_disponiveis > 0 %}
+                                        <span class="badge badge-success">{{ obra.qtd_disponiveis }}/{{ obra.qtd_total }} disp.</span>
+                                    {% elif obra.qtd_total > 0 %}
+                                        <span class="badge badge-warn">Emprestado</span>
+                                    {% else %}
+                                        <span class="badge badge-info">Sem cópias</span>
+                                    {% endif %}
+                                </div>
+                                <div class="plate-initial">{{ obra.titulo|slice:":1" }}</div>
+                                <div class="book-cover-arch"></div>
+                            </a>
+
+                            <h3 class="catalog-title">
+                                <a href="{% url 'acervo:obra_detalhe' obra.pk %}">{{ obra.titulo }}</a>
+                            </h3>
+                            <p class="catalog-author">{{ obra.autor }}</p>
+
+                            {% if obra.assuntos.all %}
+                                <div class="tags">
+                                    {% for assunto in obra.assuntos.all %}
+                                        <a href="{% url 'acervo:catalogo' %}?assunto={{ assunto.slug }}" class="tag">{{ assunto.nome }}</a>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="notched-bottom-left">
+                            <a href="{% url 'acervo:obra_detalhe' obra.pk %}" class="editorial-more-link">
+                                <span class="btn-roll-clip"><span class="btn-roll-label">Abrir ficha ↗</span></span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="notched-corner-label">
+                        <span class="corner-kind">{% if obra.editora %}{{ obra.editora|truncatechars:14 }}{% else %}Acervo{% endif %}</span>
+                        <strong class="corner-year">{% if obra.ano_publicacao %}{{ obra.ano_publicacao }}{% else %}CIN{% endif %}</strong>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="editorial-sheet">
+            <p class="mono-tag" style="margin: 0 0 0.4rem;">Nenhum resultado</p>
+            <p style="margin: 0;">
+                Nenhuma obra corresponde aos filtros aplicados.
+                <a href="{% url 'acervo:catalogo' %}" class="text-action-link">Restaurar catálogo completo</a>.
+            </p>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

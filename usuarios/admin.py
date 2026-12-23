@@ -12,8 +12,10 @@ class UsuarioAdmin(UserAdmin):
     list_filter = ('curso', 'is_staff', 'is_superuser', 'is_active')
     search_fields = ('username', 'first_name', 'last_name', 'email', 'matricula')
 
+    filter_horizontal = ('assuntos_interesse',)
     fieldsets = UserAdmin.fieldsets + (
         ('Vínculo acadêmico', {'fields': ('curso', 'matricula', 'telefone')}),
+        ('Interesses de leitura', {'fields': ('assuntos_interesse',)}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ('Vínculo acadêmico', {'fields': ('curso', 'matricula', 'telefone')}),

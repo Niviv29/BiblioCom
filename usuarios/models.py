@@ -3,8 +3,12 @@ from django.db import models
 
 
 class Usuario(AbstractUser):
-    """Usuário da biblioteca comunitária (estudante ou gestor do acervo)."""
-
+    assuntos_interesse = models.ManyToManyField(
+        'acervo.Assunto',
+        blank=True,
+        related_name='usuarios_interessados',
+        verbose_name='Assuntos de interesse',
+    )
     class Curso(models.TextChoices):
         CIENCIA_INFORMACAO = 'CI', 'Ciência da Informação'
         ARQUIVOLOGIA = 'ARQ', 'Arquivologia'

@@ -17,4 +17,10 @@ urlpatterns = [
     path('gestao/emprestimos/<int:emprestimo_id>/devolver/', views.registrar_devolucao, name='registrar_devolucao'),
     path('gestao/obras/nova/', views.cadastrar_obra, name='cadastrar_obra'),
     path('emprestimos/<int:emprestimo_id>/renovar/', views.renovar_emprestimo, name='renovar_emprestimo'),
+    path('contribuir/', views.solicitar_contribuicao, name='solicitar_contribuicao'),
+    path('minhas-contribuicoes/', views.minhas_contribuicoes, name='minhas_contribuicoes'),
+    path('contribuicoes/<int:contribuicao_id>/cancelar/', views.cancelar_contribuicao, name='cancelar_contribuicao'),
+    path('gestao/contribuicoes/<int:contribuicao_id>/aprovar/', views.aprovar_contribuicao, name='aprovar_contribuicao'),
+    path('gestao/contribuicoes/<int:contribuicao_id>/recusar/', views.recusar_contribuicao, name='recusar_contribuicao'),
+    path('gestao/contribuicoes/<int:contribuicao_id>/receber/', views.confirmar_recebimento_contribuicao, name='confirmar_recebimento_contribuicao'),
 ]

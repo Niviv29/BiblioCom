@@ -7,8 +7,9 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .models import Assunto, Emprestimo, Exemplar, Obra
-from .forms import ObraForm
+from .models import Assunto, Emprestimo, Exemplar, Obra, SolicitacaoContribuicao
+from .forms import ObraForm, SolicitacaoContribuicaoForm
+from .notificacoes import notificar_contribuicao, notificar_emprestimo
 
 STATUS_ATIVOS_SOLICITACAO = (
     Emprestimo.Status.SOLICITADO,
@@ -202,10 +203,22 @@ def painel_gestao(request):
     if status_filtro:
         emprestimos = emprestimos.filter(status=status_filtro)
 
+    contribuicoes = SolicitacaoContribuicao.objects.select_related(
+        'contribuinte',
+        'responsavel_analise',
+        'exemplar_gerado__obra',
+    )
+
     resumo = {
         'solicitados': Emprestimo.objects.filter(status=Emprestimo.Status.SOLICITADO).count(),
         'aprovados': Emprestimo.objects.filter(status=Emprestimo.Status.APROVADO).count(),
         'em_andamento': Emprestimo.objects.filter(status=Emprestimo.Status.EM_ANDAMENTO).count(),
+        'contribuicoes_pendentes': SolicitacaoContribuicao.objects.filter(
+            status__in=(
+                SolicitacaoContribuicao.Status.PENDENTE,
+                SolicitacaoContribuicao.Status.APROVADA,
+            )
+        ).count(),
         'exemplares_disponiveis': Exemplar.objects.filter(status=Exemplar.Status.DISPONIVEL).count(),
         'total_obras': Obra.objects.count(),
     }
@@ -215,6 +228,7 @@ def painel_gestao(request):
         'acervo/painel_gestao.html',
         {
             'emprestimos': emprestimos,
+            'contribuicoes': contribuicoes,
             'resumo': resumo,
             'status_filtro': status_filtro,
             'status_choices': Emprestimo.Status.choices,
@@ -226,6 +240,7 @@ def _executar_transicao_gestao(request, emprestimo_id: int, acao, msg_sucesso: s
     emprestimo = get_object_or_404(Emprestimo, pk=emprestimo_id)
     try:
         acao(emprestimo)
+        notificar_emprestimo(emprestimo)
         messages.success(request, msg_sucesso)
     except ValidationError as exc:
         messages.error(request, '; '.join(exc.messages))
@@ -287,3 +302,103 @@ def cadastrar_obra(request):
     else:
         form = ObraForm()
     return render(request, 'acervo/obra_form.html', {'form': form})
+
+
+@login_required
+def solicitar_contribuicao(request):
+    """Permite ao estudante propor a doação ou cessão temporária de um livro físico."""
+    if request.method == 'POST':
+        form = SolicitacaoContribuicaoForm(request.POST)
+        if form.is_valid():
+            contribuicao = form.save(commit=False)
+            contribuicao.contribuinte = request.user
+            contribuicao.save()
+            form.save_m2m()
+            messages.success(
+                request,
+                f'Proposta enviada para "{contribuicao.titulo}"! Assim que a gestão aprovar, você poderá levar o livro ao CIN.',
+            )
+            return redirect('acervo:minhas_contribuicoes')
+    else:
+        form = SolicitacaoContribuicaoForm()
+
+    return render(request, 'acervo/contribuir_form.html', {'form': form})
+
+
+@login_required
+def minhas_contribuicoes(request):
+    """Lista as contribuições de livros enviadas pelo estudante."""
+    contribuicoes = SolicitacaoContribuicao.objects.filter(
+        contribuinte=request.user
+    ).select_related('exemplar_gerado__obra', 'responsavel_analise')
+    return render(
+        request,
+        'acervo/minhas_contribuicoes.html',
+        {'contribuicoes': contribuicoes},
+    )
+
+
+@login_required
+@require_POST
+def cancelar_contribuicao(request, contribuicao_id: int):
+    """Permite ao contribuinte cancelar uma proposta ainda não entregue."""
+    contribuicao = get_object_or_404(
+        SolicitacaoContribuicao,
+        pk=contribuicao_id,
+        contribuinte=request.user,
+    )
+    try:
+        contribuicao.cancelar()
+        messages.success(request, 'Solicitação de contribuição cancelada.')
+    except ValidationError as exc:
+        messages.error(request, '; '.join(exc.messages))
+    return redirect('acervo:minhas_contribuicoes')
+
+
+def _executar_transicao_contribuicao(request, contribuicao_id: int, acao, msg_sucesso: str):
+    contribuicao = get_object_or_404(SolicitacaoContribuicao, pk=contribuicao_id)
+    try:
+        resultado = acao(contribuicao)
+        notificar_contribuicao(contribuicao)
+        if callable(msg_sucesso):
+            messages.success(request, msg_sucesso(resultado))
+        else:
+            messages.success(request, msg_sucesso)
+    except ValidationError as exc:
+        messages.error(request, '; '.join(exc.messages))
+    return redirect('acervo:painel_gestao')
+
+
+@gestor_required
+@require_POST
+def aprovar_contribuicao(request, contribuicao_id: int):
+    return _executar_transicao_contribuicao(
+        request,
+        contribuicao_id,
+        lambda c: c.aprovar(request.user),
+        'Proposta aprovada! Aguardando entrega física do livro no CIN.',
+    )
+
+
+@gestor_required
+@require_POST
+def recusar_contribuicao(request, contribuicao_id: int):
+    motivo = request.POST.get('motivo', '').strip()
+    return _executar_transicao_contribuicao(
+        request,
+        contribuicao_id,
+        lambda c: c.recusar(request.user, motivo=motivo),
+        'Proposta de contribuição recusada.',
+    )
+
+
+@gestor_required
+@require_POST
+def confirmar_recebimento_contribuicao(request, contribuicao_id: int):
+    codigo = request.POST.get('codigo_tombamento', '').strip()
+    return _executar_transicao_contribuicao(
+        request,
+        contribuicao_id,
+        lambda c: c.confirmar_recebimento(request.user, codigo_tombamento=codigo),
+        lambda exemplar: f'Recebimento confirmado! Exemplar {exemplar.codigo_tombamento} catalogado e disponível no acervo.',
+    )

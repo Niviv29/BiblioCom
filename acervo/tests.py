@@ -5,7 +5,7 @@ from django.urls import reverse
 from datetime import timedelta
 from django.utils import timezone
 
-from .models import Assunto, Emprestimo, Exemplar, Obra
+from .models import Assunto, Emprestimo, Exemplar, Obra, SolicitacaoContribuicao
 
 Usuario = get_user_model()
 
@@ -147,3 +147,62 @@ class FluxoEmprestimoTestCase(TestCase):
         emprestimo.save(update_fields=['data_prevista_devolucao'])
         with self.assertRaises(ValidationError):
             emprestimo.renovar()
+
+    def test_fluxo_contribuicao_dois_passos_cataloga_no_recebimento(self) -> None:
+        self.client.force_login(self.estudante)
+        resp = self.client.post(
+            reverse('acervo:solicitar_contribuicao'),
+            {
+                'titulo': 'Hands-On Machine Learning',
+                'autor': 'Aurélien Géron',
+                'editora': "O'Reilly",
+                'ano_publicacao': 2022,
+                'isbn': '9781098125974',
+                'tipo_contribuicao': Exemplar.TipoDisponibilizacao.TEMPORARIA_2S,
+                'estado_conservacao': Exemplar.EstadoConservacao.OTIMO,
+                'assuntos': [self.assunto_ri.pk],
+            },
+        )
+        self.assertRedirects(resp, reverse('acervo:minhas_contribuicoes'))
+        contrib = SolicitacaoContribuicao.objects.get()
+        self.assertEqual(contrib.status, SolicitacaoContribuicao.Status.PENDENTE)
+
+        # Estudante comum não pode aprovar nem confirmar recebimento
+        self.assertEqual(
+            self.client.post(reverse('acervo:aprovar_contribuicao', args=[contrib.pk])).status_code,
+            403,
+        )
+
+        # Passo 1 da gestão: aprovar proposta (ainda não cria Obra nem Exemplar)
+        self.client.force_login(self.gestor)
+        self.client.post(reverse('acervo:aprovar_contribuicao', args=[contrib.pk]))
+        contrib.refresh_from_db()
+        self.assertEqual(contrib.status, SolicitacaoContribuicao.Status.APROVADA)
+        self.assertFalse(Obra.objects.filter(titulo='Hands-On Machine Learning').exists())
+
+        # Passo 2 da gestão: confirmar recebimento físico → gera Obra + Exemplar disponível
+        self.client.post(reverse('acervo:confirmar_recebimento_contribuicao', args=[contrib.pk]))
+        contrib.refresh_from_db()
+        self.assertEqual(contrib.status, SolicitacaoContribuicao.Status.RECEBIDA)
+        self.assertIsNotNone(contrib.exemplar_gerado)
+        self.assertEqual(contrib.exemplar_gerado.codigo_tombamento, 'CIN-0002')
+        self.assertEqual(contrib.exemplar_gerado.status, Exemplar.Status.DISPONIVEL)
+        self.assertEqual(contrib.exemplar_gerado.doador, self.estudante)
+        self.assertEqual(
+            contrib.exemplar_gerado.tipo_disponibilizacao,
+            Exemplar.TipoDisponibilizacao.TEMPORARIA_2S,
+        )
+
+    def test_contribuicao_reaproveita_obra_existente_ao_receber(self) -> None:
+        contrib = SolicitacaoContribuicao.objects.create(
+            contribuinte=self.outro_estudante,
+            titulo=self.obra.titulo,
+            autor=self.obra.autor,
+            tipo_contribuicao=Exemplar.TipoDisponibilizacao.DOACAO,
+        )
+        contrib.aprovar(self.gestor)
+        exemplar_novo = contrib.confirmar_recebimento(self.gestor)
+
+        self.assertEqual(Obra.objects.filter(titulo=self.obra.titulo).count(), 1)
+        self.assertEqual(exemplar_novo.obra, self.obra)
+        self.assertEqual(self.obra.total_exemplares, 2)

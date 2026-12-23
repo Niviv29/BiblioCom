@@ -1,31 +1,42 @@
 {% extends "base.html" %}
 
-{% block title %}Criar conta — Biblioteca Comunitária{% endblock %}
+{% block title %}Criar Conta — BiblioCom{% endblock %}
 
 {% block content %}
-<div class="card auth-card">
-    <div class="page-header">
-        <h1>Criar conta</h1>
-        <p class="page-subtitle">Cadastro para estudantes da comunidade CIN / UFSC.</p>
-    </div>
-
-    <form method="post" class="form-grid">
-        {% csrf_token %}
-        {% for field in form %}
-            <div class="form-field">
-                {{ field.label_tag }}
-                {{ field }}
-                {% if field.help_text %}
-                    <small class="helptext">{{ field.help_text }}</small>
-                {% endif %}
-                {{ field.errors }}
+<div class="container">
+    <div class="auth-split">
+        <div class="auth-aside">
+            <div>
+                <span class="mono-tag" style="color: rgba(247,241,231,0.7);">CADASTRO COMUNITÁRIO</span>
+                <h1>Faça parte da biblioteca <em>coletiva</em>.</h1>
+                <p>Aberto a estudantes de Ciência da Informação, Arquivologia, Biblioteconomia, Ciência de Dados e comunidade UFSC.</p>
             </div>
-        {% endfor %}
-        <button type="submit" class="btn btn-primary">Criar conta</button>
-    </form>
+            <div class="mono-tag" style="color: rgba(247,241,231,0.55);">ATÉ 2 OBRAS · 14 DIAS RENOVÁVEIS</div>
+        </div>
 
-    <p class="muted" style="margin-top: 1rem;">
-        Já possui cadastro? <a href="{% url 'usuarios:login' %}">Entrar</a>.
-    </p>
+        <div class="auth-main">
+            <form method="post" class="form-grid">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="form-field">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small class="helptext">{{ field.help_text }}</small>
+                        {% endif %}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                <div>
+                    <button type="submit" class="btn btn-primary">Concluir cadastro</button>
+                </div>
+            </form>
+
+            <p class="muted" style="margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.9rem;">
+                Já tem cadastro?
+                <a href="{% url 'usuarios:login' %}" class="text-action-link">Entrar na conta</a>.
+            </p>
+        </div>
+    </div>
 </div>
 {% endblock %}

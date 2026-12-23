@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 
-from .models import Assunto, Emprestimo, Exemplar, Obra
+from .models import Assunto, Avaliacao, Emprestimo, Exemplar, Obra, SolicitacaoContribuicao
 
 
 @admin.register(Assunto)
@@ -29,8 +29,8 @@ class ObraAdmin(admin.ModelAdmin):
 
 @admin.register(Exemplar)
 class ExemplarAdmin(admin.ModelAdmin):
-    list_display = ('codigo_tombamento', 'obra', 'status', 'estado_conservacao', 'localizacao')
-    list_filter = ('status', 'estado_conservacao', 'localizacao')
+    list_display = ('codigo_tombamento', 'obra', 'tipo_disponibilizacao', 'status', 'estado_conservacao', 'localizacao')
+    list_filter = ('status', 'tipo_disponibilizacao', 'estado_conservacao', 'localizacao')
     search_fields = ('codigo_tombamento', 'obra__titulo', 'obra__autor', 'doador__username')
     autocomplete_fields = ('obra', 'doador')
 
@@ -116,3 +116,21 @@ class EmprestimoAdmin(admin.ModelAdmin):
             lambda emp: emp.recusar(request.user),
             '{qtd} solicitação(ões) recusada(s).',
         )
+
+
+@admin.register(SolicitacaoContribuicao)
+class SolicitacaoContribuicaoAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'autor', 'contribuinte', 'tipo_contribuicao', 'status', 'criada_em')
+    list_filter = ('status', 'tipo_contribuicao', 'estado_conservacao', 'criada_em')
+    search_fields = ('titulo', 'autor', 'isbn', 'contribuinte__username', 'contribuinte__first_name')
+    filter_horizontal = ('assuntos',)
+    readonly_fields = ('criada_em', 'analisada_em', 'recebida_em', 'exemplar_gerado')
+
+
+@admin.register(Avaliacao)
+class AvaliacaoAdmin(admin.ModelAdmin):
+    list_display = ('obra', 'usuario', 'nota', 'criada_em')
+    list_filter = ('nota', 'criada_em')
+    search_fields = ('obra__titulo', 'usuario__username', 'comentario')
+    autocomplete_fields = ('obra', 'usuario')
+    readonly_fields = ('criada_em',)

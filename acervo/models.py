@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -87,6 +88,11 @@ class Exemplar(models.Model):
         REGULAR = 'REGULAR', 'Regular'
         DANIFICADO = 'DANIFICADO', 'Com avarias'
 
+    class TipoDisponibilizacao(models.TextChoices):
+        DOACAO = 'DOACAO', 'Doação definitiva'
+        TEMPORARIA_1S = 'TEMPORARIA_1S', 'Cessão temporária (1 semestre)'
+        TEMPORARIA_2S = 'TEMPORARIA_2S', 'Cessão temporária (2 semestres)'
+
     obra = models.ForeignKey(
         Obra,
         on_delete=models.PROTECT,
@@ -130,6 +136,12 @@ class Exemplar(models.Model):
         default=Status.DISPONIVEL,
         db_index=True,
         verbose_name='Situação',
+    )
+    tipo_disponibilizacao = models.CharField(
+        max_length=20,
+        choices=TipoDisponibilizacao.choices,
+        default=TipoDisponibilizacao.DOACAO,
+        verbose_name='Modalidade',
     )
     observacoes = models.TextField(blank=True, verbose_name='Observações')
     cadastrado_em = models.DateTimeField(auto_now_add=True, verbose_name='Cadastrado em')
@@ -306,3 +318,210 @@ class Emprestimo(models.Model):
 
     def __str__(self) -> str:
         return f'{self.exemplar.codigo_tombamento} → {self.usuario} ({self.get_status_display()})'
+
+
+def gerar_proximo_codigo_tombamento(prefixo: str = 'CIN') -> str:
+    """Gera o próximo código sequencial disponível no formato CIN-0001."""
+    existentes = Exemplar.objects.filter(
+        codigo_tombamento__startswith=f'{prefixo}-'
+    ).values_list('codigo_tombamento', flat=True)
+    maior = 0
+    for codigo in existentes:
+        sufixo = codigo.split('-', 1)[1]
+        if sufixo.isdigit():
+            maior = max(maior, int(sufixo))
+    return f'{prefixo}-{maior + 1:04d}'
+
+
+class SolicitacaoContribuicao(models.Model):
+    """Proposta de um estudante para adicionar um livro físico ao acervo comunitário."""
+
+    class Status(models.TextChoices):
+        PENDENTE = 'PENDENTE', 'Pendente (aguardando aprovação)'
+        APROVADA = 'APROVADA', 'Aprovada (aguardando entrega física)'
+        RECEBIDA = 'RECEBIDA', 'Recebida e catalogada'
+        RECUSADA = 'RECUSADA', 'Recusada'
+        CANCELADA = 'CANCELADA', 'Cancelada'
+
+    contribuinte = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='contribuicoes',
+        verbose_name='Contribuinte',
+    )
+    titulo = models.CharField(max_length=255, verbose_name='Título do livro')
+    autor = models.CharField(max_length=255, verbose_name='Autor(es)')
+    editora = models.CharField(max_length=150, blank=True, verbose_name='Editora')
+    ano_publicacao = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='Ano de publicação',
+    )
+    isbn = models.CharField(max_length=20, blank=True, verbose_name='ISBN')
+    sinopse = models.TextField(blank=True, verbose_name='Sinopse / Sobre o livro')
+    assuntos = models.ManyToManyField(
+        Assunto,
+        blank=True,
+        related_name='contribuicoes',
+        verbose_name='Assuntos',
+    )
+    estado_conservacao = models.CharField(
+        max_length=20,
+        choices=Exemplar.EstadoConservacao.choices,
+        default=Exemplar.EstadoConservacao.BOM,
+        verbose_name='Estado de conservação',
+    )
+    tipo_contribuicao = models.CharField(
+        max_length=20,
+        choices=Exemplar.TipoDisponibilizacao.choices,
+        default=Exemplar.TipoDisponibilizacao.DOACAO,
+        verbose_name='Modalidade da contribuição',
+        help_text='Damos preferência a doações definitivas, mas também aceitamos cessão por 1 ou 2 semestres.',
+    )
+    observacao_contribuinte = models.TextField(
+        blank=True,
+        verbose_name='Observações adicionais',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDENTE,
+        db_index=True,
+        verbose_name='Situação',
+    )
+    responsavel_analise = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contribuicoes_analisadas',
+        verbose_name='Responsável pela análise',
+    )
+    observacao_admin = models.TextField(blank=True, verbose_name='Observação da gestão')
+    exemplar_gerado = models.OneToOneField(
+        Exemplar,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contribuicao_origem',
+        verbose_name='Exemplar catalogado',
+    )
+    criada_em = models.DateTimeField(auto_now_add=True, verbose_name='Solicitada em')
+    analisada_em = models.DateTimeField(null=True, blank=True, verbose_name='Analisada em')
+    recebida_em = models.DateTimeField(null=True, blank=True, verbose_name='Recebida em')
+
+    class Meta:
+        ordering = ['-criada_em']
+        verbose_name = 'Solicitação de Contribuição'
+        verbose_name_plural = 'Solicitações de Contribuição'
+
+    @transaction.atomic
+    def aprovar(self, responsavel) -> None:
+        """Aprova a proposta de contribuição para que o estudante leve o livro ao CIN."""
+        if self.status != self.Status.PENDENTE:
+            raise ValidationError('Apenas propostas pendentes podem ser aprovadas.')
+        self.status = self.Status.APROVADA
+        self.responsavel_analise = responsavel
+        self.analisada_em = timezone.now()
+        self.save(update_fields=['status', 'responsavel_analise', 'analisada_em'])
+
+    @transaction.atomic
+    def recusar(self, responsavel, motivo: str = '') -> None:
+        """Recusa uma proposta pendente."""
+        if self.status != self.Status.PENDENTE:
+            raise ValidationError('Apenas propostas pendentes podem ser recusadas.')
+        self.status = self.Status.RECUSADA
+        self.responsavel_analise = responsavel
+        self.analisada_em = timezone.now()
+        if motivo:
+            self.observacao_admin = motivo
+        self.save(update_fields=['status', 'responsavel_analise', 'analisada_em', 'observacao_admin'])
+
+    @transaction.atomic
+    def cancelar(self) -> None:
+        """Permite ao contribuinte cancelar antes da entrega física."""
+        if self.status not in (self.Status.PENDENTE, self.Status.APROVADA):
+            raise ValidationError('Esta solicitação não pode mais ser cancelada.')
+        self.status = self.Status.CANCELADA
+        self.save(update_fields=['status'])
+
+    @transaction.atomic
+    def confirmar_recebimento(self, responsavel, codigo_tombamento: str = '') -> Exemplar:
+        """Confirma a entrega física e cataloga a Obra (se nova) + Exemplar disponível."""
+        if self.status != self.Status.APROVADA:
+            raise ValidationError('A proposta precisa estar aprovada antes de confirmar o recebimento físico.')
+
+        obra = None
+        if self.isbn.strip():
+            obra = Obra.objects.filter(isbn__iexact=self.isbn.strip()).first()
+        if obra is None:
+            obra = Obra.objects.filter(
+                titulo__iexact=self.titulo.strip(),
+                autor__iexact=self.autor.strip(),
+            ).first()
+        if obra is None:
+            obra = Obra.objects.create(
+                titulo=self.titulo.strip(),
+                autor=self.autor.strip(),
+                editora=self.editora.strip(),
+                ano_publicacao=self.ano_publicacao,
+                isbn=self.isbn.strip(),
+                sinopse=self.sinopse.strip(),
+            )
+            assuntos_ids = list(self.assuntos.values_list('pk', flat=True))
+            if assuntos_ids:
+                obra.assuntos.set(assuntos_ids)
+
+        codigo = codigo_tombamento.strip() or gerar_proximo_codigo_tombamento()
+        exemplar = Exemplar.objects.create(
+            obra=obra,
+            codigo_tombamento=codigo,
+            doador=self.contribuinte,
+            estado_conservacao=self.estado_conservacao,
+            tipo_disponibilizacao=self.tipo_contribuicao,
+            status=Exemplar.Status.DISPONIVEL,
+            observacoes=self.observacao_contribuinte,
+        )
+
+        self.status = self.Status.RECEBIDA
+        self.responsavel_analise = self.responsavel_analise or responsavel
+        self.recebida_em = timezone.now()
+        self.exemplar_gerado = exemplar
+        self.save(update_fields=['status', 'responsavel_analise', 'recebida_em', 'exemplar_gerado'])
+        return exemplar
+
+    def __str__(self) -> str:
+        return f'{self.titulo} — {self.contribuinte} ({self.get_status_display()})'
+
+class Avaliacao(models.Model):
+    obra = models.ForeignKey(
+        Obra,
+        on_delete=models.CASCADE,
+        related_name='avaliacoes',
+    )
+
+    nota = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='avaliacoes',
+    )
+    comentario = models.TextField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada_em']
+        verbose_name = 'Avaliação'
+        verbose_name_plural = 'Avaliações'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['obra', 'usuario'],
+                name='uma_avaliacao_por_usuario_obra',
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f'{self.obra.titulo} — {self.usuario} ({self.nota}/5)'

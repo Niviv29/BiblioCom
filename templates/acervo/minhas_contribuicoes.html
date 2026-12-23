@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Minhas Contribuições — BiblioCom{% endblock %}
+
+{% block content %}
+<div class="container">
+    <section class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
+        <div>
+            <span class="mono-tag">ACERVO COLETIVO</span>
+            <h1>Minhas <em>contribuições</em></h1>
+            <p class="page-subtitle">Acompanhe o status das suas propostas de doação e cessão temporária de livros.</p>
+        </div>
+        <a href="{% url 'acervo:solicitar_contribuicao' %}" class="btn btn-primary btn-sm">+ Contribuir com livro</a>
+    </section>
+
+    <div class="editorial-sheet">
+        {% if contribuicoes %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Livro / Modalidade</th>
+                            <th>Situação</th>
+                            <th>Enviada em</th>
+                            <th>Exemplar no catálogo</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in contribuicoes %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.titulo }}</strong>
+                                    <div class="muted" style="font-size: 0.85rem;">{{ item.autor }}</div>
+                                    <div class="mono-tag" style="margin-top: 0.2rem;">{{ item.get_tipo_contribuicao_display }}</div>
+                                </td>
+                                <td>
+                                    {% if item.status == 'PENDENTE' %}
+                                        <span class="badge badge-warn">{{ item.get_status_display }}</span>
+                                    {% elif item.status == 'APROVADA' %}
+                                        <span class="badge badge-info">{{ item.get_status_display }}</span>
+                                    {% elif item.status == 'RECEBIDA' %}
+                                        <span class="badge badge-success">{{ item.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="badge badge-danger">{{ item.get_status_display }}</span>
+                                    {% endif %}
+                                    {% if item.observacao_admin %}
+                                        <div class="muted" style="margin-top: 0.25rem; font-size: 0.84rem;">Nota: {{ item.observacao_admin }}</div>
+                                    {% endif %}
+                                </td>
+                                <td style="font-family: var(--font-mono); font-size: 0.82rem;">
+                                    {{ item.criada_em|date:"d/m/Y H:i" }}
+                                </td>
+                                <td>
+                                    {% if item.exemplar_gerado %}
+                                        <a href="{% url 'acervo:obra_detalhe' item.exemplar_gerado.obra_id %}" class="text-action-link" style="font-family: var(--font-mono);">
+                                            {{ item.exemplar_gerado.codigo_tombamento }} ↗
+                                        </a>
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.status == 'PENDENTE' or item.status == 'APROVADA' %}
+                                        <form method="post" action="{% url 'acervo:cancelar_contribuicao' item.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                data-confirm="Deseja cancelar esta proposta de contribuição?"
+                                            >
+                                                Cancelar
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="mono-tag" style="margin: 0 0 0.4rem;">NENHUMA PROPOSTA AINDA</p>
+            <p style="margin: 0;">
+                Tem algum livro legal parado na estante?
+                <a href="{% url 'acervo:solicitar_contribuicao' %}" class="text-action-link">Proponha uma contribuição para o acervo do CIN</a>.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

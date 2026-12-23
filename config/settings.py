@@ -137,3 +137,8 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+DEFAULT_FROM_EMAIL = 'BiblioCom CIN <nao-responda@bibliocom.local>'
+
+RESTRINGIR_EMAIL_UFSC = False
+DOMINIOS_EMAIL_UFSC = ('@ufsc.br', '@grad.ufsc.br', '@posgrad.ufsc.br', '@aluno.ufsc.br')
