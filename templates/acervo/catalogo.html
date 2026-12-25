@@ -7,14 +7,14 @@
 <!-- Hero com rolagem: a seção é alta e o conteúdo fica "grudado" enquanto os 3 capítulos trocam suavemente -->
 <section class="scrolly-hero" id="scrollyHero">
     <div class="scrolly-sticky">
-        <div class="scrolly-bg-layer" data-bg="0" aria-hidden="true"></div>
+        <div class="scrolly-bg-layer is-active" data-bg="0" aria-hidden="true"></div>
         <div class="scrolly-bg-layer" data-bg="1" aria-hidden="true"></div>
         <div class="scrolly-bg-layer" data-bg="2" aria-hidden="true"></div>
 
         <div class="container hero-split">
             <div class="hero-left">
                 <div class="hero-text-stack">
-                    <article class="hero-slide" data-slide="0">
+                    <article class="hero-slide is-active" data-slide="0">
                         <div class="hero-kicker">Capítulo 01 · Acervo físico do CIN</div>
                         <h1 class="hero-slide-title">
                             Livros compartilhados pela comunidade para ir além da <em>sala de aula</em>.
@@ -57,9 +57,9 @@
 
                     <div class="hero-progress" aria-label="Capítulos da apresentação">
                         <button type="button" class="hp-num is-active" data-goto="0">01</button>
-                        <span class="hp-rail" aria-hidden="true"><span class="hp-fill"></span></span>
+                        <span class="hp-rail is-active" data-rail="0" aria-hidden="true"><span class="hp-fill"></span></span>
                         <button type="button" class="hp-num" data-goto="1">02</button>
-                        <span class="hp-rail" aria-hidden="true"><span class="hp-fill"></span></span>
+                        <span class="hp-rail" data-rail="1" aria-hidden="true"><span class="hp-fill"></span></span>
                         <button type="button" class="hp-num" data-goto="2">03</button>
                     </div>
                 </div>
@@ -76,7 +76,7 @@
                     </div>
 
                     <div class="arch-stack">
-                        <div class="arch-slide" data-arch="0">
+                        <div class="arch-slide is-active" data-arch="0">
                             <div class="arch-stat-number">{{ obras|length }}</div>
                             <div class="arch-stat-caption">Obra{{ obras|length|pluralize:"s" }} no catálogo</div>
                         </div>
@@ -93,11 +93,6 @@
                     <div class="arch-bottom-rule">Florianópolis · Campus Trindade</div>
                 </div>
             </div>
-        </div>
-
-        <div class="scroll-hint" aria-hidden="true">
-            <span>Role para explorar</span>
-            <span class="scroll-hint-arrow">↓</span>
         </div>
     </div>
 </section>

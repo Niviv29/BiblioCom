@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5">
 </head>
 <body>
     <!-- Header: wordmark empilhado | logo central | ações + tema + menu -->
@@ -95,15 +95,15 @@
                     <div class="mosaic-glyph">14d</div>
                     <span class="mosaic-caption">Reservas &amp; renovação online</span>
                 </div>
+                <div class="mosaic-card" data-mosaic="contribuir">
+                    <span class="mono-tag">03 / COMUNIDADE</span>
+                    <div class="mosaic-glyph">UFSC</div>
+                    <span class="mosaic-caption">Contribuir com livros · CI · Biblio · Dados</span>
+                </div>
                 <div class="mosaic-card" data-mosaic="gestao">
-                    <span class="mono-tag">03 / CIRCULAÇÃO</span>
+                    <span class="mono-tag">04 / CIRCULAÇÃO</span>
                     <div class="mosaic-glyph">CIN</div>
                     <span class="mosaic-caption">Mesa de aprovação &amp; acervo</span>
-                </div>
-                <div class="mosaic-card" data-mosaic="conta">
-                    <span class="mono-tag">04 / COMUNIDADE</span>
-                    <div class="mosaic-glyph">UFSC</div>
-                    <span class="mosaic-caption">CI · Arquivologia · Biblio · Dados</span>
                 </div>
             </div>
 
@@ -128,7 +128,7 @@
                             {% endif %}
                         </a>
 
-                        <a href="{% url 'acervo:solicitar_contribuicao' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'solicitar_contribuicao' or request.resolver_match.url_name == 'minhas_contribuicoes' %}is-current{% endif %}" data-mosaic-target="conta">
+                        <a href="{% url 'acervo:solicitar_contribuicao' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'solicitar_contribuicao' or request.resolver_match.url_name == 'minhas_contribuicoes' %}is-current{% endif %}" data-mosaic-target="contribuir">
                             <span class="btn-roll-clip"><span class="btn-roll-label">CONTRIBUIR</span></span>
                             {% if request.resolver_match.url_name == 'solicitar_contribuicao' or request.resolver_match.url_name == 'minhas_contribuicoes' %}
                                 <svg class="wavy-strike" viewBox="0 0 260 22" fill="none" aria-hidden="true">
@@ -146,15 +146,20 @@
                                     </svg>
                                 {% endif %}
                             </a>
-                            <a href="{% url 'acervo:cadastrar_obra' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'cadastrar_obra' %}is-current{% endif %}" data-mosaic-target="gestao">
+                            <a href="{% url 'acervo:cadastrar_obra' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'cadastrar_obra' %}is-current{% endif %}" data-mosaic-target="all">
                                 <span class="btn-roll-clip"><span class="btn-roll-label">NOVA OBRA</span></span>
+                                {% if request.resolver_match.url_name == 'cadastrar_obra' %}
+                                    <svg class="wavy-strike" viewBox="0 0 260 22" fill="none" aria-hidden="true">
+                                        <path d="M3 13C48 3 92 20 138 10C181 1 219 18 257 9" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+                                    </svg>
+                                {% endif %}
                             </a>
                         {% endif %}
                     {% else %}
-                        <a href="{% url 'usuarios:login' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'login' %}is-current{% endif %}" data-mosaic-target="conta">
+                        <a href="{% url 'usuarios:login' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'login' %}is-current{% endif %}" data-mosaic-target="emprestimos">
                             <span class="btn-roll-clip"><span class="btn-roll-label">ENTRAR</span></span>
                         </a>
-                        <a href="{% url 'usuarios:cadastro' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'cadastro' %}is-current{% endif %}" data-mosaic-target="conta">
+                        <a href="{% url 'usuarios:cadastro' %}" class="drawer-big-link {% if request.resolver_match.url_name == 'cadastro' %}is-current{% endif %}" data-mosaic-target="contribuir">
                             <span class="btn-roll-clip"><span class="btn-roll-label">CADASTRO</span></span>
                         </a>
                     {% endif %}
@@ -262,6 +267,6 @@
 
     <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Voltar ao topo">↑</button>
 
-    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/main.js' %}?v=6"></script>
 </body>
 </html>
